@@ -1,0 +1,6 @@
+-r requirements.txt
+pyinstaller>=6,<7
+
+# 以下仅 tools/make_logo.py 重建图标时需要，运行时完全不需要
+numpy>=1.24,<3
+Pillow>=10,<12

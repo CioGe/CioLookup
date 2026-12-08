@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# PyInstaller 打包产物
+build/_work/
+dist/
+*.spec.bak
+
+# 测试产物
+tests/_out_*
+.pytest_cache/
+
+# 本地配置与日志
+.env
+*.log
+
+# 编辑器
+.vscode/
+.idea/
+
+# 系统
+.DS_Store
+Thumbs.db
+desktop.ini

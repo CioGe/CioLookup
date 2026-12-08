@@ -1,0 +1,153 @@
+# NOTICE
+
+CioLookup
+Copyright (c) 2026 CioLookup contributors
+
+This product is licensed under the MIT License. See [LICENSE](LICENSE).
+
+---
+
+## 1. Third-party components distributed with the application
+
+CioLookup bundles a very small number of dependencies. All of them are permissively licensed.
+
+| Component | Version constraint | License | Role | Required? |
+|---|---|---|---|---|
+| [xlrd](https://github.com/python-excel/xlrd) | `>=2.0,<3` | BSD-3-Clause | Reading legacy `.xls` (Excel 97–2003) files | Optional — only the `.xls` path |
+| [pywebview](https://pywebview.flowrl.com/) | `>=5,<7` | BSD-3-Clause | Native application window instead of a browser tab | Optional — falls back to the system browser |
+| [Python](https://www.python.org/) standard library | 3.9+ | PSF-2.0 | Everything else, including the XLSX reader/writer | Required |
+
+Bundled licence texts for the two optional components are reproduced in
+[§4](#4-license-texts-of-bundled-components).
+
+### Notes on the XLSX implementation
+
+CioLookup reads and writes `.xlsx` / `.xlsm` with its **own** parser (`core/xlsx_io.py`), built on
+`zipfile` and `xml.etree.ElementTree` from the Python standard library. It deliberately does **not**
+depend on `openpyxl`, `pandas` or `numpy`. Consequently none of those projects' licences, nor their
+native-extension ABI constraints, apply to this application.
+
+---
+
+## 2. Build-time and development-only components (not distributed in the app logic)
+
+These are used to produce a release binary or to regenerate artwork. They are not imported at runtime and
+are explicitly excluded from the packaged bundle by `build/CioLookup.spec`.
+
+| Component | License | Role |
+|---|---|---|
+| [PyInstaller](https://pyinstaller.org/) | GPL-2.0-or-later **with a special exception** | Packaging into a single executable |
+| [numpy](https://numpy.org/) | BSD-3-Clause | Regenerating the icon set (`tools/make_logo.py`) |
+| [Pillow](https://python-pillow.org/) | MIT-CMU | Regenerating the icon set (`tools/make_logo.py`) |
+
+### PyInstaller's GPL exception
+
+PyInstaller is licensed under GPL-2.0-or-later, **with an explicit exception** that permits building and
+distributing bundled executables from it, and permits those executables to be licensed under whatever
+terms the application's own author chooses. Bundling CioLookup with PyInstaller therefore does **not**
+make CioLookup a GPL work, and distributing the resulting executable under the MIT License is
+permitted. The exception is stated in PyInstaller's own `COPYING.txt`; keep that file with any
+PyInstaller source you redistribute, and note that you are redistributing PyInstaller itself only if you
+ship its sources or bootloader — a PyInstaller-built application binary is not such a redistribution.
+
+---
+
+## 3. Platform components
+
+| Component | Terms | Notes |
+|---|---|---|
+| **Microsoft Edge WebView2 Runtime** (Windows) | Microsoft's own distribution terms | Used by pywebview to render the window. The Evergreen runtime is normally already present on Windows 10/11 and is redistributed by Microsoft, not by this project. |
+| **System fonts** | — | The UI uses the operating system's font stack (`-apple-system`, `Segoe UI`, `PingFang SC`, `Microsoft YaHei`, …). No font files are bundled or downloaded. |
+
+---
+
+## 4. License texts of bundled components
+
+### xlrd — BSD-3-Clause
+
+```
+Copyright (c) 2005-2012 Stephen John Machin, Lingfo Pty Ltd
+Copyright (c) 2012-2020 Chris Withers
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its contributors
+   may be used to endorse or promote products derived from this software
+   without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+### pywebview — BSD-3-Clause
+
+```
+Copyright (c) 2014-2025, Roman Sirokov and contributors
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its contributors
+   may be used to endorse or promote products derived from this software
+   without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+---
+
+## 5. What this project does *not* contain
+
+For clarity when auditing the dependency surface:
+
+- **No third-party JavaScript.** The front end is hand-written vanilla JS (`web/app.js`, `web/i18n.js`).
+  No React, Vue, jQuery, Chart.js, or any other library or bundle.
+- **No CDN references.** No `<script src="https://…">`, no remote stylesheets, no `@import` to a hosted
+  font service.
+- **No bundled fonts.** Only the operating system's font stack.
+- **No telemetry or analytics SDKs.** The application makes no outbound network requests at all.
+- **No AI/model API calls.** The plain-language readout is generated locally from computed numbers by
+  deterministic templates.
+
+---
+
+## 6. Artwork
+
+`assets/` contains the CioLookup logo and the icon set derived from it, produced by
+`tools/make_logo.py`. They are covered by the project's MIT License together with the source code. The
+logo mark is the project's own artwork; no third-party icon set is used.

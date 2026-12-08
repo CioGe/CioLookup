@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="cio-token" content="__CIO_TOKEN__">
+<title>CioLookup</title>
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<script>
+  try {
+    var savedTheme = localStorage.getItem("ciolookup.theme");
+    if (!savedTheme) {
+      savedTheme = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+    }
+    document.documentElement.dataset.theme = savedTheme;
+  } catch (e) { /* 隐私模式下 localStorage 可能不可用 */ }
+</script>
+<link rel="stylesheet" href="web/style.css">
+</head>
+<body>
+
+<!-- ══════════════ 顶栏 ══════════════ -->
+<header class="topbar">
+  <div class="brand">
+    <img src="assets/logo-176.png" alt="CioLookup" class="brand-logo only-light">
+    <img src="assets/logo-invert-176.png" alt="" class="brand-logo only-dark">
+    <div class="brand-text">
+      <span class="brand-name">CioLookup</span>
+      <span class="brand-tag" data-i18n="app.tagline">链接列驱动的表格比对工作台</span>
+    </div>
+  </div>
+  <div class="topbar-spacer"></div>
+
+  <div class="chip-status" id="run-state">
+    <span class="pulse"></span><span data-i18n="status.idle">就绪</span>
+  </div>
+
+  <button class="ghost-btn" id="btn-undo" disabled>
+    <svg viewBox="0 0 24 24" class="ico"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
+    <span data-i18n="btn.undo">撤销</span>
+  </button>
+  <button class="ghost-btn" id="btn-reset">
+    <svg viewBox="0 0 24 24" class="ico"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+    <span data-i18n="btn.reset">重置</span>
+  </button>
+  <button class="ghost-btn" id="btn-theme" data-i18n-title="btn.theme" aria-label="切换主题">
+    <svg viewBox="0 0 24 24" class="ico theme-sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg>
+    <svg viewBox="0 0 24 24" class="ico theme-moon"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8z"/></svg>
+  </button>
+  <div class="seg" id="lang-seg">
+    <button data-lang="zh" class="active">中文</button>
+    <button data-lang="en">EN</button>
+  </div>
+  <button class="ghost-btn" id="btn-quit" data-i18n-title="btn.quit" data-i18n-aria="btn.quit">
+    <svg viewBox="0 0 24 24" class="ico"><path d="M12 4v8"/><path d="M7.5 6.5a8 8 0 1 0 9 0"/></svg>
+  </button>
+</header>
+
+<!-- ══════════════ 主布局 ══════════════ -->
+<main class="layout">
+
+  <!-- ────────── 左：操作台 ────────── -->
+  <aside class="rail">
+    <div class="rail-scroll">
+
+      <section class="panel">
+        <div class="panel-title"><span data-i18n="rail.files">数据源</span><em data-i18n="rail.filesSub">Drag &amp; drop</em></div>
+
+        <div class="slot" id="slot-source" data-role="source">
+          <div class="slot-head">
+            <span class="slot-dot" style="--c:var(--src)"></span>
+            <div class="slot-title"><b data-i18n="slot.source">源列表</b><i data-i18n="slot.sourceSub"></i></div>
+            <button class="icon-btn slot-clear" disabled data-i18n-title="slot.clear" data-i18n-aria="slot.clear">
+              <svg viewBox="0 0 24 24" class="ico"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+          </div>
+          <div class="drop" role="button" tabindex="0" data-i18n-aria="slot.drop">
+            <input type="file" class="file-input" accept=".xlsx,.xlsm,.xls,.csv,.tsv,.txt" hidden>
+            <svg viewBox="0 0 24 24" class="drop-ico"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+            <p data-i18n="slot.drop">点击或拖入文件</p>
+            <span>.xlsx · .xls · .csv · .tsv</span>
+          </div>
+          <div class="fileinfo hidden">
+            <div class="fileinfo-top">
+              <span class="fname"></span>
+              <span class="fdel" role="button" tabindex="0" data-i18n-title="slot.clear" data-i18n-aria="slot.clear">×</span>
+            </div>
+            <div class="fileinfo-meta"></div>
+            <select class="sheet-select hidden"></select>
+          </div>
+        </div>
+
+        <div class="slot" id="slot-reference" data-role="reference">
+          <div class="slot-head">
+            <span class="slot-dot" style="--c:var(--ref)"></span>
+            <div class="slot-title"><b data-i18n="slot.reference">参考表</b><i data-i18n="slot.referenceSub"></i></div>
+            <button class="icon-btn slot-clear" disabled data-i18n-title="slot.clear" data-i18n-aria="slot.clear">
+              <svg viewBox="0 0 24 24" class="ico"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+          </div>
+          <div class="drop" role="button" tabindex="0" data-i18n-aria="slot.drop">
+            <input type="file" class="file-input" accept=".xlsx,.xlsm,.xls,.csv,.tsv,.txt" hidden>
+            <svg viewBox="0 0 24 24" class="drop-ico"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+            <p data-i18n="slot.drop">点击或拖入文件</p>
+            <span>.xlsx · .xls · .csv · .tsv</span>
+          </div>
+          <div class="fileinfo hidden">
+            <div class="fileinfo-top">
+              <span class="fname"></span>
+              <span class="fdel" role="button" tabindex="0" data-i18n-title="slot.clear" data-i18n-aria="slot.clear">×</span>
+            </div>
+            <div class="fileinfo-meta"></div>
+            <select class="sheet-select hidden"></select>
+          </div>
+        </div>
+
+        <button class="demo-link" id="btn-demo">
+          <svg viewBox="0 0 24 24" class="ico"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg>
+          <span data-i18n="slot.demo">载入示例数据试用</span>
+        </button>
+      </section>
+
+      <section class="panel">
+        <div class="panel-title"><span data-i18n="rail.lookup">链接列</span><em>Lookup-List</em></div>
+        <div class="lookup-box">
+          <select id="lookup-select" class="select" disabled>
+            <option value="" data-i18n="lookup.placeholder">先加载两张表</option>
+          </select>
+          <p class="hint" id="lookup-hint" data-i18n="lookup.hint">仅列出两表同名的列；表头不一致的列无法作为链接列。</p>
+        </div>
+        <label class="check">
+          <input type="checkbox" id="opt-ignore-case">
+          <span><span data-i18n="lookup.ignoreCase">忽略大小写</span><em>case-insensitive</em></span>
+        </label>
+        <label class="check">
+          <input type="checkbox" id="opt-trim" checked>
+          <span><span data-i18n="lookup.trim">忽略首尾空格</span><em>trim whitespace</em></span>
+        </label>
+      </section>
+
+      <section class="panel col-panel">
+        <div class="panel-title"><span data-i18n="rail.columns">列筛选</span><em>Columns</em></div>
+        <div class="seg mini" id="col-seg">
+          <button data-role="source" class="active" data-i18n="slot.sourceShort">源表</button>
+          <button data-role="reference" data-i18n="slot.referenceShort">参考表</button>
+        </div>
+        <div class="col-actions">
+          <button class="link-btn" data-col="all" data-i18n="column.all">全选</button>
+          <button class="link-btn" data-col="none" data-i18n="column.none">全不选</button>
+          <button class="link-btn" data-col="invert" data-i18n="column.invert">反选</button>
+        </div>
+        <div class="col-list" id="col-list">
+          <p class="empty" data-i18n="column.empty">加载表格后显示列</p>
+        </div>
+        <button class="primary-btn wide" id="btn-apply-cols" disabled data-i18n="column.apply">应用列筛选</button>
+        <p class="hint tiny" data-i18n="column.hint">取消勾选的列将在后续处理与导出中被移除。</p>
+      </section>
+
+    </div>
+  </aside>
+
+  <!-- ────────── 中：舞台 ────────── -->
+  <section class="stage">
+
+    <div class="toolbar" id="toolbar">
+      <button class="primary-btn" id="btn-compare" disabled>
+        <svg viewBox="0 0 24 24" class="ico"><path d="M4 7h11M4 7l3-3M4 7l3 3"/><path d="M20 17H9M20 17l-3-3M20 17l-3 3"/></svg>
+        <span data-i18n="btn.compare">比对差异</span>
+      </button>
+      <span class="vsep"></span>
+      <button class="tool-btn" id="btn-mark" disabled>
+        <svg viewBox="0 0 24 24" class="ico"><path d="M4 5h16M4 12h16M4 19h9"/></svg>
+        <span data-i18n="btn.mark">加差异标记列</span>
+      </button>
+      <button class="tool-btn" id="btn-keep" disabled>
+        <svg viewBox="0 0 24 24" class="ico"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
+        <span data-i18n="btn.keepOnly">删共有行</span>
+      </button>
+      <button class="tool-btn" id="btn-keep-common" disabled>
+        <svg viewBox="0 0 24 24" class="ico"><path d="M20 6L9 17l-5-5"/></svg>
+        <span data-i18n="btn.keepCommon">保留共有行</span>
+      </button>
+      <button class="tool-btn" id="btn-append" disabled>
+        <svg viewBox="0 0 24 24" class="ico"><path d="M12 5v14M5 12h14"/></svg>
+        <span data-i18n="btn.append">补全缺失项</span>
+      </button>
+      <button class="tool-btn" id="btn-merge" disabled>
+        <svg viewBox="0 0 24 24" class="ico"><path d="M9 4v9a3 3 0 0 0 3 3h7"/><path d="M16 13l3 3-3 3"/><path d="M4 8h5"/></svg>
+        <span data-i18n="btn.merge">合并参考列</span>
+      </button>
+      <span class="vsep"></span>
+      <button class="tool-btn" id="btn-export" disabled>
+        <svg viewBox="0 0 24 24" class="ico"><path d="M12 4v12"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/></svg>
+        <span data-i18n="btn.export">导出</span>
+      </button>
+    </div>
+
+    <!-- 源列表 -->
+    <article class="table-card" id="card-source">
+      <header class="card-head">
+        <span class="card-flag" style="--c:var(--src)"></span>
+        <div class="card-title">
+          <b data-i18n="card.source">源列表</b>
+          <em data-i18n="card.sourceSub"></em>
+        </div>
+        <div class="card-metrics" id="metrics-source">
+          <span class="metric"><i data-i18n="metric.rows">行</i><b>–</b></span>
+          <span class="metric"><i data-i18n="metric.cols">列</i><b>–</b></span>
+        </div>
+        <div class="card-actions">
+          <button class="chip-btn" id="btn-dup" disabled data-i18n-title="tip.dup">
+            <svg viewBox="0 0 24 24" class="ico"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5H6a2 2 0 0 0-2 2v9"/></svg>
+            <span data-i18n="btn.dup">重复项</span>
+            <b class="cnt hidden" id="dup-cnt">0</b>
+          </button>
+          <button class="chip-btn" id="btn-dedupe" disabled data-i18n-title="tip.dedupe">
+            <svg viewBox="0 0 24 24" class="ico"><path d="M4 7h9a3 3 0 0 1 3 3v0"/><path d="M4 17h9a3 3 0 0 0 3-3v0"/><path d="M17 4l3 3-3 3"/><path d="M17 14l3 3-3 3"/></svg>
+            <span data-i18n="btn.dedupe">去重（取最前）</span>
+          </button>
+        </div>
+        <div class="legend" id="legend">
+          <span class="lg" style="--c:var(--common)"><i data-i18n="legend.common">共有</i></span>
+          <span class="lg" style="--c:var(--src)"><i data-i18n="legend.srcOnly">仅源表</i></span>
+          <span class="lg" style="--c:var(--ref)"><i data-i18n="legend.refOnly">仅参考表</i></span>
+        </div>
+      </header>
+      <div class="grid" id="grid-source"></div>
+    </article>
+
+    <!-- 参考表 -->
+    <article class="table-card" id="card-reference">
+      <header class="card-head">
+        <span class="card-flag" style="--c:var(--ref)"></span>
+        <div class="card-title">
+          <b data-i18n="card.reference">参考表</b>
+          <em data-i18n="card.referenceSub"></em>
+        </div>
+        <div class="card-metrics" id="metrics-reference">
+          <span class="metric"><i data-i18n="metric.rows">行</i><b>–</b></span>
+          <span class="metric"><i data-i18n="metric.cols">列</i><b>–</b></span>
+        </div>
+      </header>
+      <div class="grid" id="grid-reference"></div>
+    </article>
+
+  </section>
+
+  <!-- ────────── 右：明细 ────────── -->
+  <aside class="inspector">
+    <div class="ins-head">
+      <b data-i18n="ins.title">明细</b>
+      <em>Inspector</em>
+      <span class="ins-count" id="log-count">0</span>
+    </div>
+
+    <div class="log-strip" id="log-strip">
+      <div class="log-empty" id="log-empty">
+        <svg viewBox="0 0 24 24" class="ico big"><path d="M4 6h16M4 12h10M4 18h13"/></svg>
+        <p data-i18n="ins.empty">执行比对或操作后，这里会记录每一步的链接列明细。</p>
+      </div>
+    </div>
+
+    <div class="narration" id="narration">
+      <div class="nar-head">
+        <svg viewBox="0 0 24 24" class="ico"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 8v4l3 2"/></svg>
+        <b data-i18n="ins.readout">解读</b>
+      </div>
+      <div class="nar-body" id="nar-body">
+        <p class="nar-placeholder" data-i18n="ins.placeholder">加载源列表与参考表，选择链接列后开始比对。</p>
+      </div>
+    </div>
+  </aside>
+
+</main>
+
+<footer class="statusbar">
+  <span id="status-msg" data-i18n="status.ready">就绪 · 数据仅在本机内存处理</span>
+  <span class="sb-spacer"></span>
+  <span id="status-detail"></span>
+  <span class="sb-badge" id="app-version">v–</span>
+</footer>
+
+<!-- ══════════════ 弹窗 ══════════════ -->
+<div class="modal-mask hidden" id="modal-mask">
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-head"><b id="modal-title"></b><button class="icon-btn" id="modal-x" data-i18n-title="btn.close" data-i18n-aria="btn.close"><svg viewBox="0 0 24 24" class="ico"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-foot" id="modal-foot"></div>
+  </div>
+</div>
+
+<!-- 抽屉：日志条目明细 -->
+<div class="drawer-mask hidden" id="drawer-mask"></div>
+<aside class="drawer hidden" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+  <header class="drawer-head">
+    <div><b id="drawer-title"></b><em id="drawer-sub"></em></div>
+    <button class="icon-btn" id="drawer-x" data-i18n-title="btn.close" data-i18n-aria="btn.close"><svg viewBox="0 0 24 24" class="ico"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </header>
+  <div class="drawer-body" id="drawer-body"></div>
+</aside>
+
+<div class="toast-wrap" id="toast-wrap" aria-live="polite" aria-atomic="false"></div>
+<div class="loading-mask hidden" id="loading" role="status" aria-live="polite"><div class="spinner"></div><p id="loading-text">…</p></div>
+
+<script src="web/i18n.js"></script>
+<script src="web/app.js"></script>
+</body>
+</html>
